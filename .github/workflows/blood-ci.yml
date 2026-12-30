@@ -72,7 +72,7 @@ jobs:
       has_unix: ${{ steps.resolve.outputs.has_unix }}
     steps:
       - name: Checkout repository
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
@@ -126,20 +126,20 @@ jobs:
         os: ${{ fromJSON(needs.resolve.outputs.unix_matrix) }}
     steps:
       - name: Checkout repository
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
       - name: Cache Blood toolchain
         id: cache-blood
-        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.local/blood-v${{ needs.resolve.outputs.version }}
           key: blood-toolchain-${{ runner.os }}-${{ runner.arch }}-v${{ needs.resolve.outputs.version }}
 
       - name: Cache Blood packages
         if: hashFiles(format('{0}/**/package.lock', inputs.working_directory)) != ''
-        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/blood/v1/pkgs
           key: blood-pkgs-${{ runner.os }}-${{ runner.arch }}-v${{ needs.resolve.outputs.version }}-${{ hashFiles(format('{0}/**/package.lock', inputs.working_directory)) }}
@@ -214,7 +214,7 @@ jobs:
     timeout-minutes: 35
     steps:
       - name: Checkout repository
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
@@ -255,7 +255,7 @@ jobs:
 
       - name: Cache Blood packages (Windows)
         if: hashFiles(format('{0}/**/package.lock', inputs.working_directory)) != ''
-        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/AppData/Local/blood/cache/v1/pkgs
           key: blood-pkgs-win-v${{ needs.resolve.outputs.version }}-${{ hashFiles(format('{0}/**/package.lock', inputs.working_directory)) }}

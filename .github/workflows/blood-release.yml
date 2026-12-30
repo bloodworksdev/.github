@@ -41,6 +41,11 @@ on:
         required: false
         type: string
         default: "macos-15"
+      release_tag:
+        description: "Explicit release tag (e.g., v0.1.0) for workflow_dispatch backfills; defaults to github.ref_name"
+        required: false
+        type: string
+        default: ""
 
 permissions:
   contents: read
@@ -51,12 +56,14 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       version: ${{ steps.resolve.outputs.version }}
+      tag_name: ${{ steps.resolve.outputs.tag_name }}
       unix_matrix: ${{ steps.resolve.outputs.unix_matrix }}
       has_unix: ${{ steps.resolve.outputs.has_unix }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ inputs.release_tag || github.ref }}
           persist-credentials: false
 
       - name: Validate inputs and resolve Blood toolchain
@@ -65,12 +72,19 @@ jobs:
         env:
           INPUT_VERSION: ${{ inputs.blood_version }}
           INPUT_WORKDIR: ${{ inputs.working_directory }}
+          INPUT_TAG: ${{ inputs.release_tag }}
+          REF_NAME: ${{ github.ref_name }}
           BIN_NAME: ${{ inputs.binary_name }}
           INC_LINUX: ${{ inputs.include_linux }}
           INC_MACOS: ${{ inputs.include_macos }}
           MACOS_RUNNER: ${{ inputs.macos_runner }}
         run: |
           set -euo pipefail
+          tag_name="${INPUT_TAG:-$REF_NAME}"
+          if [[ ! "$tag_name" =~ ^v[0-9]+\.[0-9]+\.[0-9]+([-.][A-Za-z0-9.]+)?$ ]]; then
+            echo "::error::Invalid release tag '$tag_name' (expected vX.Y.Z)"
+            exit 1
+          fi
           if [[ ! "$BIN_NAME" =~ ^[a-zA-Z0-9_-]+$ ]]; then
             echo "::error::Invalid binary_name '$BIN_NAME'"
             exit 1
@@ -110,6 +124,7 @@ jobs:
             printf 'unix_matrix=[%s]\nhas_unix=true\n' "$joined" >> "$GITHUB_OUTPUT"
           fi
           printf 'version=%s\n' "$ver" >> "$GITHUB_OUTPUT"
+          printf 'tag_name=%s\n' "$tag_name" >> "$GITHUB_OUTPUT"
 
   build-unix:
     name: Build (${{ matrix.target }})
@@ -125,6 +140,7 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ needs.resolve.outputs.tag_name }}
           persist-credentials: false
 
       - name: Install verified Blood toolchain
@@ -159,7 +175,7 @@ jobs:
           ENTRY: ${{ inputs.entry }}
           BIN_NAME: ${{ inputs.binary_name }}
           TARGET: ${{ matrix.target }}
-          TAG_NAME: ${{ github.ref_name }}
+          TAG_NAME: ${{ needs.resolve.outputs.tag_name }}
         run: |
           set -euo pipefail
           blood check
@@ -194,6 +210,7 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ needs.resolve.outputs.tag_name }}
           persist-credentials: false
 
       - name: Configure MSVC, Windows SDK, and Clang/LLVM
@@ -248,7 +265,7 @@ jobs:
         env:
           ENTRY: ${{ inputs.entry }}
           BIN_NAME: ${{ inputs.binary_name }}
-          TAG_NAME: ${{ github.ref_name }}
+          TAG_NAME: ${{ needs.resolve.outputs.tag_name }}
         run: |
           $ErrorActionPreference = "Stop"
           blood check
@@ -283,7 +300,7 @@ jobs:
           if-no-files-found: error
 
   publish:
-    name: Generate SHA256SUMS.txt and publish GitHub Release
+    name: Merge archives, verify SHA256SUMS.txt, and publish Release
     needs: [resolve, build-unix, build-windows]
     if: >-
       !cancelled() &&
@@ -293,17 +310,31 @@ jobs:
     permissions:
       contents: write
     steps:
-      - name: Download all release archives
+      - name: Download newly built release archives
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           pattern: release-*
           path: release-assets
           merge-multiple: true
 
-      - name: Generate and verify unified SHA256SUMS.txt
+      - name: Merge existing release archives (incremental backfill) and verify SHA256SUMS.txt
         shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG_NAME: ${{ needs.resolve.outputs.tag_name }}
         run: |
           set -euo pipefail
+          mkdir -p existing-assets
+          if gh release view "$TAG_NAME" >/dev/null 2>&1; then
+            gh release download "$TAG_NAME" --dir existing-assets --pattern '*.zip' --pattern '*.tar.gz' || true
+            for f in existing-assets/*; do
+              [ -f "$f" ] || continue
+              base=$(basename "$f")
+              if [ ! -f "release-assets/$base" ]; then
+                cp "$f" "release-assets/$base"
+              fi
+            done
+          fi
           cd release-assets
           shopt -s nullglob
           files=(*.zip *.tar.gz)
@@ -319,7 +350,7 @@ jobs:
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG_NAME: ${{ github.ref_name }}
+          TAG_NAME: ${{ needs.resolve.outputs.tag_name }}
         run: |
           set -euo pipefail
           cd release-assets

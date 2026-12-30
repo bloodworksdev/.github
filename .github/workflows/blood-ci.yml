@@ -19,10 +19,15 @@ on:
         type: boolean
         default: true
       run_macos:
-        description: "Run CI on macos-latest"
+        description: "Run CI on macOS arm64"
         required: false
         type: boolean
         default: true
+      macos_runner:
+        description: "GitHub Actions macOS arm64 runner label (e.g., macos-14 or macos-15)"
+        required: false
+        type: string
+        default: "macos-14"
       run_windows:
         description: "Run CI on windows-latest"
         required: false
@@ -34,10 +39,20 @@ on:
         type: boolean
         default: true
       run_vm_tests:
-        description: "Also run deterministic VM tests (blood test --engine vm)"
+        description: "Also run deterministic VM tests (blood test --engine vm [vm_test_target])"
         required: false
         type: boolean
         default: false
+      vm_test_target:
+        description: "Optional package target for VM tests (empty runs workspace-wide)"
+        required: false
+        type: string
+        default: ""
+      smoke_bin_entry:
+        description: "Optional binary entry (e.g., bloodwin.main) to build and run --version + doctor smoke on all OSes"
+        required: false
+        type: string
+        default: ""
       wasm_entry:
         description: "Optional Blood entry/package to verify wasm32 build (empty skips wasm)"
         required: false
@@ -84,6 +99,7 @@ jobs:
           INPUT_WORKDIR: ${{ inputs.working_directory }}
           RUN_LINUX: ${{ inputs.run_linux }}
           RUN_MACOS: ${{ inputs.run_macos }}
+          MACOS_RUNNER: ${{ inputs.macos_runner }}
         run: |
           set -euo pipefail
           ver="$INPUT_VERSION"
@@ -102,10 +118,14 @@ jobs:
             echo "::error::Could not resolve valid Blood version X.Y.Z (got '$ver'). Set inputs.blood_version or toolchain: in workspace.blood/package.blood."
             exit 1
           fi
+          if [[ ! "$MACOS_RUNNER" =~ ^macos-[a-z0-9.-]+$ ]]; then
+            echo "::error::Invalid macos_runner '$MACOS_RUNNER'"
+            exit 1
+          fi
 
           oses=()
           if [ "$RUN_LINUX" = "true" ]; then oses+=('"ubuntu-latest"'); fi
-          if [ "$RUN_MACOS" = "true" ]; then oses+=('"macos-latest"'); fi
+          if [ "$RUN_MACOS" = "true" ]; then oses+=("\"$MACOS_RUNNER\""); fi
           if [ "${#oses[@]}" -eq 0 ]; then
             printf 'unix_matrix=[]\nhas_unix=false\n' >> "$GITHUB_OUTPUT"
           else
@@ -186,6 +206,8 @@ jobs:
         env:
           RUN_LINT: ${{ inputs.run_lint }}
           RUN_VM: ${{ inputs.run_vm_tests }}
+          VM_TARGET: ${{ inputs.vm_test_target }}
+          SMOKE_ENTRY: ${{ inputs.smoke_bin_entry }}
           WASM_ENTRY: ${{ inputs.wasm_entry }}
           WASM_TARGET: ${{ inputs.wasm_target }}
           WASM_EMIT: ${{ inputs.wasm_emit }}
@@ -194,10 +216,20 @@ jobs:
           blood check
           blood test
           if [ "$RUN_VM" = "true" ]; then
-            blood test --engine vm
+            if [ -n "$VM_TARGET" ]; then
+              blood test --engine vm "$VM_TARGET"
+            else
+              blood test --engine vm
+            fi
           fi
           if [ "$RUN_LINT" = "true" ]; then
             blood lint
+          fi
+          if [ -n "$SMOKE_ENTRY" ]; then
+            bin_out="${RUNNER_TEMP}/ci-smoke-bin"
+            blood build "$SMOKE_ENTRY" --release -o "$bin_out"
+            "$bin_out" --version
+            "$bin_out" doctor
           fi
           if [ -n "$WASM_ENTRY" ] && [ "$(uname -s)" = "Linux" ]; then
             out_file="${RUNNER_TEMP}/ci-check.wasm"
@@ -285,6 +317,8 @@ jobs:
         env:
           RUN_LINT: ${{ inputs.run_lint }}
           RUN_VM: ${{ inputs.run_vm_tests }}
+          VM_TARGET: ${{ inputs.vm_test_target }}
+          SMOKE_ENTRY: ${{ inputs.smoke_bin_entry }}
         run: |
           $ErrorActionPreference = "Stop"
           blood check
@@ -292,10 +326,23 @@ jobs:
           blood test
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           if ($env:RUN_VM -eq "true") {
-            blood test --engine vm
+            if (-not [string]::IsNullOrWhiteSpace($env:VM_TARGET)) {
+              blood test --engine vm $env:VM_TARGET
+            } else {
+              blood test --engine vm
+            }
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           }
           if ($env:RUN_LINT -eq "true") {
             blood lint
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
+          if (-not [string]::IsNullOrWhiteSpace($env:SMOKE_ENTRY)) {
+            $binOut = Join-Path $env:RUNNER_TEMP "ci-smoke-bin.exe"
+            blood build $env:SMOKE_ENTRY --release -o $binOut
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            & $binOut --version
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            & $binOut doctor
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           }

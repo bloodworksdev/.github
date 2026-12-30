@@ -1,0 +1,53 @@
+name: Validate Organization Defaults
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    name: Validate YAML and file hygiene
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      - name: Validate YAML syntax, UTF-8 (no BOM), and LF endings
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import pathlib, sys, yaml
+
+          root = pathlib.Path(".")
+          errors = []
+          for p in sorted(root.rglob("*")):
+              if not p.is_file() or ".git" in p.parts:
+                  continue
+              raw = p.read_bytes()
+              if raw.startswith(b"\xef\xbb\xbf"):
+                  errors.append(f"UTF-8 BOM found: {p}")
+              if b"\r\n" in raw:
+                  errors.append(f"CRLF found: {p}")
+              try:
+                  text = raw.decode("utf-8")
+              except UnicodeDecodeError as exc:
+                  errors.append(f"Invalid UTF-8 in {p}: {exc}")
+                  continue
+              if p.suffix in {".yml", ".yaml"}:
+                  try:
+                      yaml.safe_load(text)
+                  except Exception as exc:
+                      errors.append(f"Invalid YAML in {p}: {exc}")
+
+          if errors:
+              for e in errors:
+                  print(f"::error::{e}")
+              sys.exit(1)
+          print("All org-default files validated cleanly.")
+          PY

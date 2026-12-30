@@ -1,0 +1,48 @@
+name: Bug Report
+description: Report a defect, crash, or platform regression
+labels: ["bug"]
+body:
+  - type: dropdown
+    id: os
+    attributes:
+      label: Operating System / Target
+      options:
+        - Windows (x86_64)
+        - Linux (x86_64)
+        - Linux (arm64)
+        - macOS (arm64)
+        - WebAssembly (wasm32)
+    validations:
+      required: true
+
+  - type: input
+    id: blood_version
+    attributes:
+      label: Blood Toolchain Version
+      description: Output of `blood --version`
+      placeholder: "blood 0.0.28 (#905363dd, ...)"
+    validations:
+      required: true
+
+  - type: textarea
+    id: summary
+    attributes:
+      label: What Happened
+      description: Clear description of the bug and expected behavior.
+    validations:
+      required: true
+
+  - type: textarea
+    id: repro
+    attributes:
+      label: Minimal Reproduction
+      description: Exact commands, `package.blood` snippet, or minimal `.blood` reproducer.
+    validations:
+      required: true
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Compiler / Runtime Output
+      render: text
+      placeholder: Paste exact diagnostics, trap code, or `blood --json check` output.

@@ -1,0 +1,53 @@
+name: Feature / Task Proposal
+description: Propose a new capability, improvement, or scoped community task
+labels: ["enhancement"]
+body:
+  - type: dropdown
+    id: area
+    attributes:
+      label: Ecosystem Area
+      options:
+        - Windows DX
+        - UI Core
+        - UI Web (WASM)
+        - UI Desktop
+        - Terminal / TUI
+        - Pure-Blood Utility
+        - Org & CI
+    validations:
+      required: true
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem Statement
+      description: What concrete gap or friction does this solve in the Blood ecosystem?
+    validations:
+      required: true
+
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed Outcome
+      description: Describe the expected behavior, API shape, or deliverables.
+    validations:
+      required: true
+
+  - type: dropdown
+    id: caps_impact
+    attributes:
+      label: Expected Capability / FFI Footprint
+      options:
+        - "Pure Blood (`caps: []`, zero FFI)"
+        - "Standard Blood capabilities only (`Fs`, `Env`, `Clock`, etc.)"
+        - "Requires thin OS-native FFI shim (`allow_ffi: true`)"
+        - "Not sure yet"
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: contribution
+    attributes:
+      label: Contribution Interest
+      options:
+        - label: I am interested in helping implement this via a Pull Request

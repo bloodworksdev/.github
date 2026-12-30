@@ -1,0 +1,160 @@
+name: Blood Windows Binary Release
+
+on:
+  workflow_call:
+    inputs:
+      entry:
+        description: "Blood binary entry target (e.g., app.main)"
+        required: true
+        type: string
+      binary_name:
+        description: "Output executable basename without .exe"
+        required: true
+        type: string
+      blood_version:
+        description: "Blood version X.Y.Z (optional; defaults to manifest toolchain pin)"
+        required: false
+        type: string
+        default: ""
+      working_directory:
+        description: "Directory containing workspace.blood or package.blood"
+        required: false
+        type: string
+        default: "."
+
+permissions:
+  contents: write
+
+jobs:
+  release-windows:
+    name: Build and publish Windows x86_64 release
+    runs-on: windows-latest
+    timeout-minutes: 40
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      - name: Configure MSVC, Windows SDK, and Clang/LLVM
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $vswhere = "C:\Program Files (x86)\Microsoft Visual Studio\Installer\vswhere.exe"
+          if (Test-Path -LiteralPath $vswhere) {
+            $vsPath = & $vswhere -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+            if ($vsPath) {
+              $devShellDll = Join-Path $vsPath "Common7\Tools\Microsoft.VisualStudio.DevShell.dll"
+              if (Test-Path -LiteralPath $devShellDll) {
+                Import-Module $devShellDll
+                $before = @($env:PATH -split ';')
+                Enter-VsDevShell -VsInstallPath $vsPath -Arch amd64 -HostArch amd64 -SkipAutomaticLocation | Out-Null
+                $after = @($env:PATH -split ';')
+                foreach ($p in $after) {
+                  if ($p -and ($before -notcontains $p)) {
+                    $p | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+                  }
+                }
+                foreach ($v in @("INCLUDE", "LIB", "LIBPATH", "WindowsSdkDir", "WindowsSDKVersion", "VCToolsInstallDir")) {
+                  $val = [System.Environment]::GetEnvironmentVariable($v)
+                  if (-not [string]::IsNullOrWhiteSpace($val)) {
+                    "$v=$val" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+                  }
+                }
+              }
+            }
+          }
+          if (Test-Path -LiteralPath "C:\Program Files\LLVM\bin\clang.exe") {
+            "C:\Program Files\LLVM\bin" | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+          }
+
+      - name: Resolve and install verified Blood toolchain
+        shell: pwsh
+        env:
+          INPUT_VERSION: ${{ inputs.blood_version }}
+          INPUT_WORKDIR: ${{ inputs.working_directory }}
+        run: |
+          $ErrorActionPreference = "Stop"
+          $ver = $env:INPUT_VERSION
+          if ([string]::IsNullOrWhiteSpace($ver)) {
+            $manifest = Join-Path $env:INPUT_WORKDIR "workspace.blood"
+            if (-not (Test-Path -LiteralPath $manifest)) {
+              $manifest = Join-Path $env:INPUT_WORKDIR "package.blood"
+            }
+            if (Test-Path -LiteralPath $manifest) {
+              $content = Get-Content -Raw -LiteralPath $manifest
+              $m = [regex]::Match($content, '\btoolchain\s*:\s*"([0-9]+\.[0-9]+\.[0-9]+)"')
+              if ($m.Success) { $ver = $m.Groups[1].Value }
+            }
+          }
+          if ($ver -notmatch '^[0-9]+\.[0-9]+\.[0-9]+$') {
+            throw "Could not resolve valid Blood version X.Y.Z (got '$ver')."
+          }
+          $installRoot = Join-Path $env:RUNNER_TEMP "blood-v$ver"
+          $installer = Join-Path $env:RUNNER_TEMP "install-blood-v$ver.ps1"
+          curl.exe -fsSL "https://raw.githubusercontent.com/anomalyco/blood/v$ver/tools/install/install.ps1" -o $installer
+          if ($LASTEXITCODE -ne 0) { throw "Failed to download install.ps1 for v$ver" }
+          pwsh -NoProfile -File $installer -Version $ver -InstallRoot $installRoot -NoPathUpdate
+          if ($LASTEXITCODE -ne 0) { throw "Blood install failed" }
+          (Join-Path $installRoot "bin") | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+
+      - name: Build release archive and SHA256SUMS.txt
+        shell: pwsh
+        working-directory: ${{ inputs.working_directory }}
+        env:
+          ENTRY: ${{ inputs.entry }}
+          BIN_NAME: ${{ inputs.binary_name }}
+          TAG_NAME: ${{ github.ref_name }}
+        run: |
+          $ErrorActionPreference = "Stop"
+          if ($env:BIN_NAME -notmatch '^[a-zA-Z0-9_-]+$') {
+            throw "Invalid binary_name '$env:BIN_NAME'"
+          }
+          $distDir = Join-Path $env:RUNNER_TEMP "dist"
+          $stageDir = Join-Path $env:RUNNER_TEMP "stage"
+          New-Item -ItemType Directory -Force -Path $distDir, $stageDir | Out-Null
+
+          blood check
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          blood test
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+          $exePath = Join-Path $stageDir "$($env:BIN_NAME).exe"
+          blood build $env:ENTRY --release -o $exePath
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+          foreach ($doc in @("LICENSE", "README.md")) {
+            if (Test-Path -LiteralPath $doc) {
+              Copy-Item -LiteralPath $doc -Destination $stageDir
+            }
+          }
+
+          $zipName = "$($env:BIN_NAME)-$($env:TAG_NAME)-windows-x86_64.zip"
+          $zipPath = Join-Path $distDir $zipName
+          Compress-Archive -Path (Join-Path $stageDir "*") -DestinationPath $zipPath -Force
+
+          $hash = (Get-FileHash -Algorithm SHA256 -LiteralPath $zipPath).Hash.ToLowerInvariant()
+          $sumsPath = Join-Path $distDir "SHA256SUMS.txt"
+          [System.IO.File]::WriteAllText($sumsPath, "$hash  $zipName`n", [System.Text.UTF8Encoding]::new($false))
+
+          "ZIP_PATH=$zipPath" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+          "SUMS_PATH=$sumsPath" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+
+      - name: Publish GitHub Release assets
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG_NAME: ${{ github.ref_name }}
+        run: |
+          $ErrorActionPreference = "Stop"
+          $prevEap = $ErrorActionPreference
+          $ErrorActionPreference = "Continue"
+          gh release view $env:TAG_NAME *> $null
+          $exists = ($LASTEXITCODE -eq 0)
+          $ErrorActionPreference = $prevEap
+          if ($exists) {
+            gh release upload $env:TAG_NAME $env:ZIP_PATH $env:SUMS_PATH --clobber
+          } else {
+            gh release create $env:TAG_NAME $env:ZIP_PATH $env:SUMS_PATH --generate-notes --title $env:TAG_NAME
+          }
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

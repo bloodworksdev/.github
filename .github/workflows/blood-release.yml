@@ -321,12 +321,13 @@ jobs:
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
           TAG_NAME: ${{ needs.resolve.outputs.tag_name }}
         run: |
           set -euo pipefail
           mkdir -p existing-assets
-          if gh release view "$TAG_NAME" >/dev/null 2>&1; then
-            gh release download "$TAG_NAME" --dir existing-assets --pattern '*.zip' --pattern '*.tar.gz' || true
+          if gh release view "$TAG_NAME" --repo "$GH_REPO" >/dev/null 2>&1; then
+            gh release download "$TAG_NAME" --repo "$GH_REPO" --dir existing-assets --pattern '*.zip' --pattern '*.tar.gz' || true
             for f in existing-assets/*; do
               [ -f "$f" ] || continue
               base=$(basename "$f")
@@ -350,12 +351,13 @@ jobs:
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
           TAG_NAME: ${{ needs.resolve.outputs.tag_name }}
         run: |
           set -euo pipefail
           cd release-assets
-          if gh release view "$TAG_NAME" >/dev/null 2>&1; then
-            gh release upload "$TAG_NAME" * --clobber
+          if gh release view "$TAG_NAME" --repo "$GH_REPO" >/dev/null 2>&1; then
+            gh release upload "$TAG_NAME" * --repo "$GH_REPO" --clobber
           else
-            gh release create "$TAG_NAME" * --generate-notes --title "$TAG_NAME"
+            gh release create "$TAG_NAME" * --repo "$GH_REPO" --generate-notes --title "$TAG_NAME"
           fi

@@ -24,10 +24,10 @@ on:
         type: boolean
         default: true
       macos_runner:
-        description: "GitHub Actions macOS arm64 runner label (e.g., macos-14 or macos-15)"
+        description: "GitHub Actions macOS arm64 runner label (e.g., macos-15 or macos-26)"
         required: false
         type: string
-        default: "macos-14"
+        default: "macos-15"
       run_windows:
         description: "Run CI on windows-latest"
         required: false

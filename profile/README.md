@@ -15,7 +15,7 @@ Open-source developer tools, OS-native bindings, and UI foundations for the [Blo
 | Repository | Latest | Blood | What It Ships Today |
 |---|---|---|---|
 | **[bloodwin](https://github.com/bloodworksdev/bloodwin)** | [`v0.2.0`](https://github.com/bloodworksdev/bloodwin/releases/tag/v0.2.0) | `0.0.28` | Cross-platform (Windows-first) toolchain manager, SHA-256 verified updater, `doctor`, and `rewrite` migration assistant (`to-*.blood`), plus standalone reusable Windows packages: **`bloodwin_http`** (`WinHTTP` HTTPS), **`bloodwin_bcrypt`** (Windows CNG crypto), and **`bloodwin_ntfs`** (NTFS regression test kit). Prebuilt binaries for Windows, Linux, and macOS arm64. |
-| **[hemoui](https://github.com/bloodworksdev/hemoui)** | [`v0.1.0`](https://github.com/bloodworksdev/hemoui/releases/tag/v0.1.0) | `0.0.28` | Pure-core UI foundation (`caps: []`, zero FFI) with retained `SlabArena`, persistent `StyleSheet`, focus-first input + IME, accessibility tree, and a **`157 KB` WebAssembly host** (`hemoui_web`: WebGPU/Canvas2D + DOM a11y + non-blocking `fetch`). **[Try Live WASM Demo](https://bloodworksdev.github.io/hemoui/)** — Desktop and TUI hosts next. |
+| **[hemoui](https://github.com/bloodworksdev/hemoui)** | [`v0.2.0`](https://github.com/bloodworksdev/hemoui/releases/tag/v0.2.0) | `0.0.28` | Pure-core UI foundation (`caps: []`, zero FFI) with retained `SlabArena`, persistent `StyleSheet` (live Dark/Light hot-swap & typography scale), focus-first input + caret/IME, native 2D scrollbars, modal scrims, accessibility tree, and a **`216 KB` WebAssembly workbench** (`hemoui_web`: WebGPU/Canvas2D + DOM a11y + non-blocking `fetch`). **[Try Live WASM Demo](https://bloodworksdev.github.io/hemoui/)** — Desktop and TUI hosts next. |
 
 ## Engineering Standards
 

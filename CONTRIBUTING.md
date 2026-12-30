@@ -24,7 +24,7 @@ This organization is maintained by a solo developer with a lightweight, high-sig
 ## How to Contribute
 
 - **Small fixes & docs:** Open a focused Pull Request directly.
-- **New features or architectural changes:** Open an issue first (or pick an issue labeled `help wanted` / `good first issue`) so scope aligns before you invest time.
+- **New features or architectural changes:** Check the [Public Roadmap](https://github.com/orgs/bloodworksdev/projects/1) and open an issue first (or pick an issue labeled `help wanted` / `good first issue`) so scope aligns before you invest time.
 - **Before opening a PR, run locally:**
   ```sh
   blood check

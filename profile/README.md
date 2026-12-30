@@ -19,6 +19,7 @@ Open-source developer tools and libraries for the [Blood](https://github.com/ano
 
 ## Community & Policies
 
+- [Public Roadmap (GitHub Project)](https://github.com/orgs/bloodworksdev/projects/1)
 - [Contributing Guide](https://github.com/bloodworksdev/.github/blob/main/CONTRIBUTING.md)
 - [Security Policy](https://github.com/bloodworksdev/.github/blob/main/SECURITY.md)
 - [Code of Conduct](https://github.com/bloodworksdev/.github/blob/main/CODE_OF_CONDUCT.md)

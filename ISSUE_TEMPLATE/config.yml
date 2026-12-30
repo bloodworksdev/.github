@@ -1,5 +1,8 @@
 blank_issues_enabled: false
 contact_links:
+  - name: Public Roadmap (bloodworksdev)
+    url: https://github.com/orgs/bloodworksdev/projects/1
+    about: Check current priorities, planned milestones, and tasks ready for contributors.
   - name: Security Vulnerability (Private Report)
     url: https://github.com/bloodworksdev/.github/blob/main/SECURITY.md
     about: Do not open public issues for security vulnerabilities.

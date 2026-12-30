@@ -9,10 +9,9 @@ body:
       options:
         - Windows DX
         - UI Core
-        - UI Web (WASM)
+        - UI Web
         - UI Desktop
-        - Terminal / TUI
-        - Pure-Blood Utility
+        - Utilities
         - Org & CI
     validations:
       required: true
@@ -32,6 +31,15 @@ body:
       description: Describe the expected behavior, API shape, or deliverables.
     validations:
       required: true
+
+  - type: textarea
+    id: done_criteria
+    attributes:
+      label: Done Criteria
+      description: Optional verifiable checklist for when this task is complete. Leave blank for exploratory ideas or obvious one-step changes.
+      placeholder: |
+        - [ ] Concrete observable behavior or CLI output verified
+        - [ ] Covered by `blood test` (and `blood test --engine vm` if pure)
 
   - type: dropdown
     id: caps_impact

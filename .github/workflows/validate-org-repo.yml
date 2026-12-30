@@ -25,9 +25,12 @@ jobs:
           import pathlib, sys, yaml
 
           root = pathlib.Path(".")
+          binary_exts = {".png", ".webp", ".jpg", ".jpeg", ".gif", ".ico"}
           errors = []
           for p in sorted(root.rglob("*")):
               if not p.is_file() or ".git" in p.parts:
+                  continue
+              if p.suffix.lower() in binary_exts:
                   continue
               raw = p.read_bytes()
               if raw.startswith(b"\xef\xbb\xbf"):

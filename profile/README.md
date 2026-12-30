@@ -1,21 +1,28 @@
-# bloodworksdev
+<p align="left">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/bloodworksdev/.github/main/profile/assets/logo-dark.png">
+    <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/bloodworksdev/.github/main/profile/assets/logo-light.png">
+    <img alt="bloodworksdev" src="https://raw.githubusercontent.com/bloodworksdev/.github/main/profile/assets/logo-dark.png" width="420">
+  </picture>
+</p>
 
-Open-source developer tools and libraries for the [Blood](https://github.com/anomalyco/blood) programming language (by Anomaly / Kit Langton), licensed under MIT.
+Open-source developer tools, OS-native bindings, and UI foundations for the [Blood](https://github.com/anomalyco/blood) programming language (by Anomaly / Kit Langton), licensed under MIT.
 
-> **Pre-alpha notice:** Blood is currently in `0.x` pre-alpha (`v0.0.28` baseline) with frequent breaking changes before `1.0`. Every `bloodworksdev` repository pins its tested Blood toolchain version and documents compatibility in its README.
+> **Pre-alpha compatibility:** Blood is in `0.x` pre-alpha (current baseline: **`v0.0.28`**). Every repository pins its verified Blood toolchain version and documents compatibility in its README.
 
-## Focus Areas
+## Repositories & Shipped Features
 
-- **Windows Developer Experience:** Toolchain pinning, verified upgrades, environment diagnostics, and safe OS-native Windows bindings.
-- **Next-Gen Community UI Foundation:** A pure-Blood, zero-friction UI architecture targeting Desktop (Windows, macOS, Linux) and WebAssembly, designed for future Terminal (TUI) and Mobile continuity.
-- **Focused Pure-Blood Utilities:** Small, high-signal packages filling verified gaps outside Blood's built-in catalog.
+| Repository | Latest | Blood | What It Ships Today |
+|---|---|---|---|
+| **[bloodwin](https://github.com/bloodworksdev/bloodwin)** | [`v0.2.0`](https://github.com/bloodworksdev/bloodwin/releases/tag/v0.2.0) | `0.0.28` | Cross-platform (Windows-first) toolchain manager, SHA-256 verified updater, `doctor`, and `rewrite` migration assistant (`to-*.blood`), plus standalone reusable Windows packages: **`bloodwin_http`** (`WinHTTP` HTTPS), **`bloodwin_bcrypt`** (Windows CNG crypto), and **`bloodwin_ntfs`** (NTFS regression test kit). Prebuilt binaries for Windows, Linux, and macOS arm64. |
+| **[hemoui](https://github.com/bloodworksdev/hemoui)** | [`v0.1.0-alpha.1`](https://github.com/bloodworksdev/hemoui/releases/tag/v0.1.0-alpha.1) | `0.0.28` | Pure-core UI foundation (`caps: []`, zero FFI) with retained `SlabArena`, persistent `StyleSheet`, focus-first input + IME, accessibility tree, and a **`157 KB` WebAssembly host** (`hemoui_web`: WebGPU/Canvas2D + DOM a11y + non-blocking `fetch`). **[Try Live WASM Demo](https://bloodworksdev.github.io/hemoui/)** — Desktop and TUI hosts next. |
 
 ## Engineering Standards
 
-- **Explicit capabilities:** Pure libraries declare `caps: []` and contain zero FFI or `pub fn main()`.
-- **Isolated FFI boundaries:** OS integrations live in dedicated adapter packages with thin, auditable native shims and pure `.Fake` test layers.
+- **Explicit capabilities (`caps: []` first):** Pure library packages declare `caps: []` and contain zero FFI or `pub fn main()`.
+- **Isolated FFI boundaries:** OS integrations live in focused adapter packages with tiny, auditable native shims, zero `std.Unsafe`, and deterministic `.Memory` / `.Unsupported` test layers.
 - **Zero third-party runtime bloat:** Built strictly on Blood `std`, official `source: .Blood` packages, and OS-native system APIs.
-- **Verified across platforms:** Automated CI runs `blood check`, `blood test`, and `blood lint` across Linux, macOS, Windows, and WebAssembly where applicable.
+- **Cross-platform verification:** Automated CI verifies `blood check`, `blood test`, `blood test --engine vm`, `blood lint`, native binary smoke runs, and `wasm32` + Node E2E checks across Linux, Windows, and macOS.
 
 ## Community & Policies
 
